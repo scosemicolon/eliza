@@ -112,6 +112,27 @@ describe("prompt templates (src/index.ts)", () => {
       /unless an actual tool call this turn returned that content/,
       "phantom-action-claim rule should bind the prohibition to actual tool execution this turn",
     );
+    // Strengthening: the original rule used past-perfect-tense ("you have
+    // searched/scanned/...") which the model interpreted narrowly. Live
+    // probes (trajectories tj-fe07eedf943fb7 / tj-063a9ea4fad748 / tj-01270535922813
+    // on 2026-05-24) showed bare past-tense ("I scanned the recent messages")
+    // and present-continuous ("Spawning a sub-agent to search the chat
+    // history for X") slipping through.
+    assert.match(
+      body,
+      /bare past-tense \("I scanned the chat", "I searched the messages"\)/,
+      "phantom-action-claim rule should cover bare past-tense verb forms",
+    );
+    assert.match(
+      body,
+      /present-continuous claims of in-flight action \("Spawning a sub-agent", "Looking into it"/,
+      "phantom-action-claim rule should cover present-continuous future-action claims",
+    );
+    assert.match(
+      body,
+      /none of these belong in a simple-path replyText where no tool actually runs/,
+      "phantom-action-claim rule should anchor the prohibition to the simple-path contract",
+    );
   });
 
   it("messageHandlerTemplate routes visible attachment references through ATTACHMENT and ignores generic verbs in unrelated questions", () => {
